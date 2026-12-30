@@ -1,0 +1,33 @@
+<!--
+  <copyright file="Phx.Test.Samples.csproj" company="Star Cruise Studios LLC">
+      Copyright (c) 2026 Star Cruise Studios LLC. All rights reserved.
+      Licensed under the Apache License, Version 2.0.
+      See http://www.apache.org/licenses/LICENSE-2.0 for full license information.
+  </copyright>
+-->
+
+<!--
+  Tests that fail, are pending or run in parallel, which Phx.Test.Tests runs in a process of their own to see what NUnit
+  reports. They are not tests of the solution, and there is no nlog.config on purpose.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net7.0</TargetFramework>
+        <RollForward>Major</RollForward>
+        <LangVersion>11.0</LangVersion>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <!-- .NET 7 is out of support, as in the other projects. -->
+        <NoWarn>$(NoWarn);NETSDK1138</NoWarn>
+        <RootNamespace></RootNamespace>
+        <IsTestProject>false</IsTestProject>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Phx.Test\Phx.Test.csproj"/>
+        <PackageReference Include="NUnitLite" Version="3.13.*"/>
+    </ItemGroup>
+</Project>

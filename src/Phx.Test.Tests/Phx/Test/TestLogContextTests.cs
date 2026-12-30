@@ -7,7 +7,12 @@
 // -----------------------------------------------------------------------------
 
 namespace Phx.Test {
+    using System;
+    using System.Linq;
+    using System.Threading.Tasks;
     using NLog;
+    using NLog.Config;
+    using NLog.Targets;
     using NSubstitute;
     using NUnit.Framework;
     using Phx.Validation;
@@ -168,6 +173,64 @@ namespace Phx.Test {
                 logger.Info(Arg.Is<string>(it => it.Contains("Deferred Action was not executed")));
                 logger.Info(Arg.Is<string>(it => it.Contains(TEST_RESULT_FAILED)));
             });
+        }
+
+        [Test]
+        public void DeferredWhenReturnsTheValueOfItsAction() {
+            var logContext = new TestLogContext(Substitute.For<ILogger>());
+
+            logContext.LogStart(TEST_NAME);
+            var action = logContext.DeferredWhen("test action", () => 10);
+            var result = action();
+            logContext.LogEnd(true);
+
+            Verify.That(result.IsEqualTo(10));
+        }
+
+        [Test]
+        public async Task AsyncDeferredWhenReturnsTheValueOfItsAction() {
+            var logContext = new TestLogContext(Substitute.For<ILogger>());
+
+            logContext.LogStart(TEST_NAME);
+            var action = logContext.DeferredWhen("test action", async () => {
+                await Task.Yield();
+                return 10;
+            });
+            var result = await action();
+            logContext.LogEnd(true);
+
+            Verify.That(result.IsEqualTo(10));
+        }
+
+        [Test]
+        public void ExistingFormsOfStepsAreNotAmbiguous() {
+            var logContext = new TestLogContext(Substitute.For<ILogger>());
+
+            var nothing = logContext.Given<string?>("nothing", () => null);
+            Action step = logContext.DeferredWhen("test action", () => throw new TestException("test"));
+
+            Verify.That(nothing.IsNull());
+            Verify.That(step.DoesThrow<TestException>());
+        }
+
+        [Test]
+        public void TheHeaderIsRepeatedOnlyAfterAnotherTestWrote() {
+            var target = new MemoryTarget { Layout = "${message}" };
+            using var factory = new LogFactory();
+            var configuration = new LoggingConfiguration(factory);
+            configuration.AddRuleForAllLevels(target);
+            factory.Configuration = configuration;
+            var first = new TestLogContext(factory.GetLogger("First"));
+            var second = new TestLogContext(factory.GetLogger("Second"));
+
+            first.LogStart("first");
+            second.LogStart("second");
+            second.LogEnd(true);
+            first.LogEnd(true);
+
+            var lines = target.Logs.Where(line => line.StartsWith("#") || line.StartsWith(">"));
+            Verify.That(string.Join("\n", lines).IsEqualTo(
+                    $"## first\n## second\n> {TEST_RESULT_PASSED}\n## first\n> {TEST_RESULT_PASSED}"));
         }
 
         [Test]

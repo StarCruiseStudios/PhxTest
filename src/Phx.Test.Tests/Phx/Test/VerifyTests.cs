@@ -29,6 +29,18 @@ namespace Phx.Test {
                     () => Verify.That(result));
         }
 
+        [TestCase(null, "Test failed")]
+        [TestCase("The message of the test.", "The message of the test.\nTest failed")]
+        public void VerifyThatFailsWithTheReason(string? message, string expected) {
+            var result = ValidationResult.Failure("Test failed");
+
+            var exception = TestUtils.TestForError<VerificationFailedException>(
+                    () => Verify.That(result, message));
+
+            Verify.That(exception.Message.IsEqualTo(expected));
+            Verify.That(exception.InnerException!.Message.IsEqualTo("Test failed"));
+        }
+
         [Test]
         public void VerifyFail() {
             _ = TestUtils.TestForError<VerificationFailedException>(

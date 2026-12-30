@@ -109,7 +109,8 @@ Following conventions of BDD:
 * `DeferredWhen` should be used when execution of the action under test must be
   delayed to validate it correctly. This is typically used in conjunction with
   a Then step to verify an exception was or was not thrown. If a deferred action
-  is not executed by the time the test completes, the test will fail.
+  is not executed by the time the test completes, the test will fail. The
+  deferred action returns the value of the original one.
 * `Then` should be used to validate the results of the action. An expected value
   can be passed in to be logged.
 * `Log` can also be used to log any test messages that you want to appear inline
@@ -117,8 +118,35 @@ Following conventions of BDD:
 * `Pending` is used to indicate that a test's implementation is pending 
   completion. By default, pending tests will cause a failure. Setting the
   `PHX_TEST_FAIL_ON_PENDING` env var to `false` or overriding the test class's 
-  `FailOnPending` property to return `false` will cause the test to complete 
-  successfully and ignore the pending scenario.
+  `FailOnPending` property to return `false` will stop the test there and report
+  it as skipped.
+* `CleanUpAfter` registers an action that releases something a step created. It
+  is executed after the test, whether the test passes or fails, and the last one
+  registered is executed first. A failing clean-up fails the test.
+
+### Async steps
+The functions of `Given`, `When`, `DeferredWhen` and `Then` can be async. Await
+the step.
+```csharp
+var response = await When("The page is requested",
+        async () => await client.GetAsync(url));
+
+await Then("It has the expected text", "Hello", async expected => {
+    var text = await response.Content.ReadAsStringAsync();
+    Verify.That(text.IsEqualTo(expected));
+});
+```
+
+A test fails if one of its async steps failed or has not finished when the test
+ends, even if the step was not awaited. For an action that should fail, use
+`DeferredWhen`.
+
+### Logging
+The steps are logged with NLog. If the test project does not configure NLog, they
+are written to the console.
+
+Each test has a log of its own, also when tests of one instance of a class run in
+parallel.
 
 ## Additional Test Utilities
 PHX.Test also provides utilities to make writing and debugging tests easier.
@@ -158,10 +186,22 @@ Verify.That(action.DoesThrow<TestException>());
 validator that will throw a `VerificationFailedException` when the validation
 fails.
 
+The message of the exception is the reason of the failure. A message that is given
+to `Verify.That` is put on a line before it.
+
 Test validator extension methods are also provided to help verify that an
-exception was thrown by an `Action`.
+exception was, or was not, thrown by an action or a function. `Verify.That` then
+returns the exception, or the value of the function.
 ```csharp
-Verify.That(action.DoesThrow<TestException>());
+var exception = Verify.That(action.DoesThrow<TestException>());
+Verify.That(exception.Message.IsEqualTo("This is a test."));
+
+var value = Verify.That(function.DoesNotThrow());
+```
+
+Await the check of an async function.
+```csharp
+Verify.That(await asyncFunction.DoesThrow<TestException>());
 ```
 
 ---

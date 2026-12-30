@@ -10,6 +10,8 @@
     <Import Project="Cobalt.props" Condition="Exists('Cobalt.props')"/>
     <ItemGroup>
         <ProjectReference Include="..\Phx.Test\Phx.Test.csproj"/>
+        <!-- Only so that it is built first. The tests run it as a program. -->
+        <ProjectReference Include="..\Phx.Test.Samples\Phx.Test.Samples.csproj" ReferenceOutputAssembly="false"/>
     </ItemGroup>
     
     <ItemGroup>

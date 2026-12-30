@@ -35,9 +35,13 @@ namespace Phx.Test {
 
         /// <summary> Executes the deferred action. </summary>
         public void Execute() {
+            MarkExecuted();
+            TestAction();
+        }
+
+        internal void MarkExecuted() {
             HasExecuted = true;
             Context.Then($"A deferred action is executed: `{Description}`", () => { });
-            TestAction();
         }
     }
 }
