@@ -1,0 +1,22 @@
+// The pipeline for WarpGate that builds PhxTest and runs its tests, on Windows. It publishes nothing.
+//
+// The tests are for .NET 7 but run on a newer one if only that is installed, which is what DOTNET_ROLL_FORWARD allows.
+
+serverPipelines = [
+    {
+        id = "phx-test"
+        name = "PhxTest"
+        description = "Builds and tests the test framework"
+        group = "Phx"
+        triggers = [{ type = "push", branch = "main" }]
+        steps = [
+            { id = "build", name = "Build", command = ["dotnet", "build", "Phx.Test.sln", "--configuration", "Release"] },
+            {
+                id = "test"
+                name = "Test"
+                environment = { DOTNET_ROLL_FORWARD = "Major" }
+                command = ["dotnet", "test", "Phx.Test.sln", "--configuration", "Release", "--no-build"]
+            }
+        ]
+    }
+]
